@@ -5,65 +5,65 @@
     min-width: 2.2em;
     font-size: 1.05em;
 }
+
 .charlab-modal {
-    --charlab-accent: hsl(145 48% 36%);
+    --charlab-accent: hsl(150 48% 38%);
+    --charlab-accent-soft: hsl(150 27% 23%);
+    --charlab-field: hsl(150 18% 28%);
     position: fixed;
     z-index: 100000;
-    inset: 4vh 5vw;
+    inset: 3vh 4vw;
     display: grid;
     place-items: center;
     color: var(--SmartThemeBodyColor, #e8eee9);
-    background: rgb(5 12 9 / 48%);
-    backdrop-filter: blur(5px);
+    background: rgb(5 12 9 / 52%);
+    backdrop-filter: blur(6px);
 }
+
 .charlab-shell {
-    width: min(1120px, 100%);
-    height: min(820px, 100%);
+    width: min(1240px, 100%);
+    height: min(860px, 100%);
     min-height: 420px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid var(--charlab-accent);
+    border: 1px solid color-mix(in srgb, var(--charlab-accent), white 12%);
     border-radius: 15px;
     background: var(--SmartThemeBlurTintColor, #1b211f);
-    box-shadow: 0 18px 75px #000b, 0 0 0 1px color-mix(in srgb, var(--charlab-accent), transparent 65%);
+    box-shadow: 0 18px 75px #000b, 0 0 0 1px color-mix(in srgb, var(--charlab-accent), transparent 68%);
 }
+
 .charlab-shell button {
     color: inherit;
-    background: color-mix(in srgb, var(--charlab-accent), transparent 82%);
-    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 28%);
+    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 30%);
     border-radius: 8px;
     padding: .58em .82em;
     cursor: pointer;
-    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    transition: background .15s ease, border-color .15s ease, filter .15s ease;
 }
-.charlab-shell button:hover,
-.charlab-shell button.selected {
-    background: color-mix(in srgb, var(--charlab-accent), transparent 58%);
-    border-color: var(--charlab-accent);
-}
+.charlab-shell button:hover { filter: brightness(1.13); }
 .charlab-shell button:focus-visible,
 .charlab-shell textarea:focus-visible,
 .charlab-shell input:focus-visible {
     outline: 2px solid var(--charlab-accent);
     outline-offset: 2px;
 }
-.charlab-shell button:disabled {
-    opacity: .4;
-    cursor: not-allowed;
-}
+.charlab-shell button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Header: compact native-card shortcuts, with the avatar remaining the visual anchor. */
 .charlab-top {
     display: flex;
     align-items: center;
-    gap: 1em;
-    padding: 1em 1.15em;
-    border-bottom: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 50%);
+    gap: .85em;
+    padding: .75em 1em;
+    border-bottom: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 52%);
 }
 .charlab-avatar {
-    width: 92px;
-    height: 92px;
-    flex: 0 0 92px;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
     padding: 4px !important;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 84%);
 }
 .charlab-avatar img {
     display: block;
@@ -77,31 +77,32 @@
     flex: 1;
     flex-wrap: wrap;
     align-content: center;
-    gap: .55em;
+    gap: .4em;
 }
 .charlab-shortcuts button {
-    min-height: 2.6em;
+    min-height: 2.15em;
+    padding: .38em .65em;
+    font-size: .88em;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 91%);
+    border-color: color-mix(in srgb, var(--charlab-accent), transparent 58%);
 }
-.charlab-theme {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
+.charlab-theme { position: relative; display: flex; align-items: center; }
 .charlab-theme-toggle {
-    width: 2.6em;
-    height: 2.6em;
+    width: 2.15em;
+    height: 2.15em;
     padding: 0 !important;
-    font-size: 1.15em;
+    font-size: .95em;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 88%);
 }
 .charlab-theme-controls {
     position: absolute;
-    z-index: 2;
+    z-index: 5;
     top: calc(100% + .55em);
     right: 0;
     display: grid;
-    gap: .55em;
+    gap: .5em;
     min-width: 190px;
-    padding: .8em;
+    padding: .75em;
     border: 1px solid var(--charlab-accent);
     border-radius: 9px;
     background: var(--SmartThemeBlurTintColor, #1b211f);
@@ -109,13 +110,18 @@
 }
 .charlab-theme-controls[hidden] { display: none; }
 .charlab-theme-controls input[type="range"] { width: 100%; accent-color: var(--charlab-accent); }
-.charlab-theme-controls label { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
+.charlab-hue-label { font-size: .82em; opacity: .8; }
+.charlab-adaptive-label { display: flex; align-items: center; gap: .45em; white-space: nowrap; font-size: .85em; }
 .charlab-close {
     align-self: flex-start;
-    font-size: 1.35em;
+    font-size: 1.15em;
     line-height: 1;
-    padding: .35em .55em !important;
+    padding: .32em .48em !important;
+    background: transparent;
+    border-color: color-mix(in srgb, var(--charlab-accent), transparent 65%) !important;
 }
+
+/* Main navigation: deeper emerald for major sections. */
 .charlab-body {
     display: grid;
     grid-template-columns: minmax(205px, 29%) minmax(0, 1fr);
@@ -130,7 +136,7 @@
     min-width: 0;
     min-height: 0;
     flex-direction: column;
-    gap: .65em;
+    gap: .55em;
 }
 .charlab-sections,
 .charlab-field-list {
@@ -142,34 +148,54 @@
     padding: .1em .3em .3em .1em;
 }
 .charlab-section-row,
-.charlab-field-row {
-    display: flex;
-    gap: .4em;
-    align-items: stretch;
+.charlab-field-row { display: flex; gap: .4em; align-items: stretch; }
+.charlab-section {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+    font-weight: 650;
+    background: color-mix(in srgb, var(--charlab-accent), #10251b 48%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), transparent 12%) !important;
+    box-shadow: inset 3px 0 color-mix(in srgb, var(--charlab-accent), white 8%);
 }
-.charlab-section,
+.charlab-section.selected {
+    background: color-mix(in srgb, var(--charlab-accent), #10251b 22%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), white 12%) !important;
+}
+
+/* Characteristics: lighter sage/emerald, visually subordinate to section buttons. */
 .charlab-field {
     flex: 1;
     min-width: 0;
     text-align: left;
     overflow-wrap: anywhere;
+    background: color-mix(in srgb, var(--charlab-accent), #26372e 72%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), transparent 42%) !important;
+}
+.charlab-field.selected {
+    background: color-mix(in srgb, var(--charlab-accent), #26372e 55%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), white 8%) !important;
 }
 .charlab-remove {
-    flex: 0 0 2.3em;
-    color: #e7a4a4 !important;
-    border-color: color-mix(in srgb, #d66, transparent 55%) !important;
-    padding-inline: .5em !important;
-    font-size: 1.1em;
+    flex: 0 0 2.2em;
+    color: #d7a5a5 !important;
+    background: rgb(130 65 65 / 10%) !important;
+    border-color: rgb(190 110 110 / 30%) !important;
+    padding-inline: .45em !important;
+    font-size: 1.05em;
 }
 .charlab-add-section,
 .charlab-add-field {
     flex: 0 0 auto;
     font-weight: 650;
+    background: color-mix(in srgb, var(--charlab-accent), #18251e 62%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), transparent 20%) !important;
 }
 .charlab-editor-label {
     display: block;
     margin: .55em 0 .25em;
-    color: var(--SmartThemeQuoteColor, var(--charlab-accent));
+    color: color-mix(in srgb, var(--charlab-accent), white 28%);
     font-weight: 700;
 }
 .charlab-editor {
@@ -186,35 +212,54 @@
     font: inherit;
     line-height: 1.5;
 }
-.charlab-empty {
-    margin: .5em;
-    opacity: .65;
+.charlab-empty { margin: .5em; opacity: .65; }
+
+/* Inline add controls replace browser prompt dialogs. */
+.charlab-inline-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4em;
+    padding: .45em;
+    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 55%);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 94%);
 }
+.charlab-inline-input {
+    box-sizing: border-box;
+    min-width: 0;
+    flex: 1 1 120px;
+    color: var(--SmartThemeBodyColor, #eee);
+    background: var(--SmartThemeChatBGColor, #111);
+    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 45%);
+    border-radius: 6px;
+    padding: .55em .65em;
+}
+.charlab-inline-add button { padding: .45em .7em; font-size: .9em; }
+.charlab-inline-cancel { opacity: .75; }
+
 .charlab-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1em;
-    padding: .85em 1.15em;
+    padding: .75em 1.15em;
     border-top: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 50%);
 }
-.charlab-status {
-    min-width: 0;
-    opacity: .75;
-    font-size: .85em;
-}
+.charlab-status { min-width: 0; opacity: .72; font-size: .82em; }
 .charlab-save {
     min-width: 190px;
     font-weight: 750;
-    background: color-mix(in srgb, var(--charlab-accent), transparent 48%) !important;
+    background: color-mix(in srgb, var(--charlab-accent), #10251b 32%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), white 8%) !important;
 }
+
 @media (max-width: 760px) {
     .charlab-modal { inset: 1vh 1vw; }
     .charlab-shell { min-height: 0; }
-    .charlab-top { flex-wrap: wrap; gap: .65em; padding: .7em; }
-    .charlab-avatar { width: 64px; height: 64px; flex-basis: 64px; }
+    .charlab-top { flex-wrap: wrap; gap: .6em; padding: .65em; }
+    .charlab-avatar { width: 60px; height: 60px; flex-basis: 60px; }
     .charlab-shortcuts { order: 3; flex-basis: 100%; }
     .charlab-body { grid-template-columns: minmax(120px, 36%) minmax(0, 1fr); gap: .6em; padding: .7em; }
-    .charlab-footer { padding: .7em; }
+    .charlab-footer { padding: .65em; }
     .charlab-save { min-width: 0; }
 }
