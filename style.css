@@ -206,12 +206,28 @@
     padding-inline: .45em !important;
     font-size: 1.05em;
 }
-.charlab-add-section,
-.charlab-add-field {
+.charlab-add-section {
     flex: 0 0 auto;
     font-weight: 650;
     background: color-mix(in srgb, var(--charlab-accent), #18251e 62%) !important;
     border-color: color-mix(in srgb, var(--charlab-accent), transparent 20%) !important;
+}
+.charlab-field-strip .charlab-add-field {
+    flex: 0 0 2.55em;
+    width: 2.55em;
+    min-width: 2.55em;
+    height: auto;
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 !important;
+    font-size: 1.15em;
+    font-weight: 700;
+    line-height: 1;
+    background: color-mix(in srgb, var(--charlab-accent), #26372e 72%) !important;
+    border-color: color-mix(in srgb, var(--charlab-accent), transparent 42%) !important;
+    border-radius: 8px;
 }
 .charlab-editor-label {
     display: block;

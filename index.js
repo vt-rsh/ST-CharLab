@@ -158,7 +158,6 @@ function openModal() {
           </aside>
           <section class="charlab-fields">
             <div class="charlab-field-list" aria-label="Section fields"></div>
-            <button class="charlab-add-field" type="button">＋ Add characteristic</button>
           </section>
         </main>
         <footer class="charlab-footer">
@@ -225,10 +224,8 @@ function openModal() {
         const section = sectionsState[selectedSection];
         if (!section) {
             fieldList.innerHTML = '<p class="charlab-empty">Add a section to begin.</p>';
-            modal.querySelector('.charlab-add-field').disabled = true;
             return;
         }
-        modal.querySelector('.charlab-add-field').disabled = false;
         const fieldRows = section.fields.map((field, index) => `
           <div class="charlab-field-row">
             <button type="button" class="charlab-field ${index === section.active ? 'selected' : ''}" data-index="${index}" title="Double-click to rename">${escapeHtml(field.name)}</button>
@@ -238,7 +235,7 @@ function openModal() {
         const editorMarkup = activeField
             ? `<label class="charlab-editor-label" for="charlab-editor">${escapeHtml(activeField.name)}</label><textarea id="charlab-editor" class="charlab-editor" placeholder="Enter ${escapeHtml(activeField.name.toLowerCase())}..."></textarea>`
             : `<label class="charlab-editor-label" for="charlab-section-editor">${escapeHtml(section.name)} notes</label><textarea id="charlab-section-editor" class="charlab-editor" placeholder="Enter information for this section..."></textarea>`;
-        fieldList.innerHTML = `<div class="charlab-field-strip" aria-label="Characteristics">${fieldRows}</div>${editorMarkup}`;
+        fieldList.innerHTML = `<div class="charlab-field-strip" aria-label="Characteristics">${fieldRows}<button type="button" class="charlab-add-field" aria-label="Add characteristic" title="Add characteristic">＋</button></div>${editorMarkup}`;
         const editor = fieldList.querySelector('textarea');
         editor.value = activeField ? activeField.value : section.value;
         editor.addEventListener('input', () => {
@@ -280,6 +277,16 @@ function openModal() {
         if (button && selectedSection !== Number(button.dataset.index)) { selectedSection = Number(button.dataset.index); persistDraft(); render(); }
     });
     fieldList.addEventListener('click', event => {
+        if (event.target.closest('.charlab-add-field')) {
+            const section = sectionsState[selectedSection];
+            if (!section) return;
+            section.fields.push({ name: 'New characteristic', value: '' });
+            section.active = section.fields.length - 1;
+            persistDraft(); render();
+            const button = fieldList.querySelector(`.charlab-field[data-index="${section.active}"]`);
+            if (button) renameItem(button, () => section.fields[section.active], name => { section.fields[section.active].name = name; });
+            return;
+        }
         const remove = event.target.closest('.charlab-remove');
         if (remove) {
             const section = sectionsState[selectedSection];
@@ -297,15 +304,6 @@ function openModal() {
         persistDraft(); render();
         const button = sectionList.querySelector(`.charlab-section[data-index="${selectedSection}"]`);
         if (button) renameItem(button, () => sectionsState[selectedSection], name => { sectionsState[selectedSection].name = name; });
-    });
-    modal.querySelector('.charlab-add-field').addEventListener('click', () => {
-        const section = sectionsState[selectedSection];
-        if (!section) return;
-        section.fields.push({ name: 'New characteristic', value: '' });
-        section.active = section.fields.length - 1;
-        persistDraft(); render();
-        const button = fieldList.querySelector(`.charlab-field[data-index="${section.active}"]`);
-        if (button) renameItem(button, () => section.fields[section.active], name => { section.fields[section.active].name = name; });
     });
     sectionList.addEventListener('dblclick', event => {
         const button = event.target.closest('.charlab-section');
