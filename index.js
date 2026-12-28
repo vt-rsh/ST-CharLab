@@ -1,12 +1,12 @@
 const FIELD = 'charlab';
 const defaults = [
-    { name: 'The main', fields: ['Name', 'Birthday', 'Age', 'Gender'] },
-    { name: 'Appearance', fields: ['Height', 'Hair', 'Skin', 'Face', 'Body', 'Eye color', 'Features', 'Accessories', 'Clothing'] },
+    { name: 'The main', fields: ['Name', 'Birthday', 'Age', 'Gender'].map(name => ({ name, value: '' })) },
+    { name: 'Appearance', fields: ['Height', 'Hair', 'Skin', 'Face', 'Body', 'Eye color', 'Features', 'Accessories', 'Clothing'].map(name => ({ name, value: '' })) },
     { name: 'Movement', fields: [] },
     { name: 'Voice', fields: [] },
     { name: 'Speech', fields: [] },
-    { name: 'Behavior', fields: ['Personality', 'Alone', 'In public', 'Likes', 'Dislikes', 'Petty Habits', 'Phobias', 'Reaction to touch', 'Everyday personality traits'] },
-    { name: 'Sexual Behavior', fields: ['Genitals', 'Role', 'Sexual Style', 'Preferences (Kinks)', 'Aftercare'] },
+    { name: 'Behavior', fields: ['Personality', 'Alone', 'In public', 'Likes', 'Dislikes', 'Petty Habits', 'Phobias', 'Reaction to touch', 'Everyday personality traits'].map(name => ({ name, value: '' })) },
+    { name: 'Sexual Behavior', fields: ['Genitals', 'Role', 'Sexual Style', 'Preferences (Kinks)', 'Aftercare'].map(name => ({ name, value: '' })) },
     { name: 'Biography', fields: [] },
 ];
 
@@ -14,6 +14,8 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const context = () => SillyTavern.getContext();
 const tr = text => context().t?.(text) ?? text;
 let activeButton;
+let launcherObserver;
+let clickListenerAdded = false;
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -34,16 +36,24 @@ function addLauncher() {
     button.title = 'Open CharLab';
     button.setAttribute('aria-label', 'Open CharLab');
     button.textContent = '🦋';
-    button.addEventListener('click', open);
     head.append(button);
 }
 
 function open() {
-    const character = currentCharacter();
+    let character = null;
+    try { character = currentCharacter(); } catch { /* Opening the editor does not require chat context. */ }
     close();
     activeButton = document.activeElement;
     const saved = character?.data?.extensions?.[FIELD];
-    const state = saved?.sections?.length ? clone(saved.sections) : clone(defaults);
+    const rawSections = saved?.sections?.length ? clone(saved.sections) : clone(defaults);
+    const state = rawSections.map(section => ({
+        name: String(section?.name ?? 'Section'),
+        value: String(section?.value ?? ''),
+        active: Number.isInteger(section?.active) ? section.active : 0,
+        fields: Array.isArray(section?.fields) ? section.fields.map(field => typeof field === 'string'
+            ? { name: field, value: '' }
+            : { name: String(field?.name ?? 'Field'), value: String(field?.value ?? '') }) : [],
+    }));
     const modal = document.createElement('section');
     modal.className = 'charlab-modal';
     modal.setAttribute('role', 'dialog');
@@ -153,6 +163,18 @@ function close() {
 
 export function activate() {
     addLauncher();
-    const observer = new MutationObserver(addLauncher);
-    observer.observe(document.body, { childList: true, subtree: true });
+    if (!clickListenerAdded) {
+        document.addEventListener('click', event => {
+            if (event.target.closest?.('.charlab-launch')) {
+                event.preventDefault();
+                event.stopPropagation();
+                open();
+            }
+        }, true);
+        clickListenerAdded = true;
+    }
+    if (!launcherObserver) {
+        launcherObserver = new MutationObserver(addLauncher);
+        launcherObserver.observe(document.body, { childList: true, subtree: true });
+    }
 }
