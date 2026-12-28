@@ -154,13 +154,11 @@ function openModal() {
         <main class="charlab-body">
           <aside class="charlab-nav">
             <button class="charlab-add-section" type="button">＋ Add section</button>
-            <div class="charlab-section-add-slot"></div>
             <div class="charlab-sections" aria-label="Character sections"></div>
           </aside>
           <section class="charlab-fields">
             <div class="charlab-field-list" aria-label="Section fields"></div>
             <button class="charlab-add-field" type="button">＋ Add characteristic</button>
-            <div class="charlab-field-add-slot"></div>
           </section>
         </main>
         <footer class="charlab-footer">
@@ -175,9 +173,6 @@ function openModal() {
     const sectionList = modal.querySelector('.charlab-sections');
     const fieldList = modal.querySelector('.charlab-field-list');
     const status = modal.querySelector('.charlab-status');
-    const sectionAddSlot = modal.querySelector('.charlab-section-add-slot');
-    const fieldAddSlot = modal.querySelector('.charlab-field-add-slot');
-    let pendingAddKind = null;
 
     function persistDraft() {
         writeDraft(character, {
@@ -187,47 +182,43 @@ function openModal() {
             adaptive: adaptive.checked,
             updatedAt: Date.now(),
         });
-        status.textContent = 'Draft autosaved. Press Save to update the character description.';
+        status.textContent = 'Draft autosaved automatically. Press Save to update the character description.';
     }
 
-    function closeAddForms() {
-        sectionAddSlot.innerHTML = '';
-        fieldAddSlot.innerHTML = '';
-        pendingAddKind = null;
-    }
-
-    function showAddForm(kind) {
-        closeAddForms();
-        pendingAddKind = kind;
-        const slot = kind === 'section' ? sectionAddSlot : fieldAddSlot;
-        slot.innerHTML = `<form class="charlab-inline-add"><input class="charlab-inline-input" type="text" maxlength="100" placeholder="${kind === 'section' ? 'Section name' : 'Characteristic name'}" aria-label="${kind === 'section' ? 'Section name' : 'Characteristic name'}"><button type="submit">Add</button><button type="button" class="charlab-inline-cancel">Cancel</button></form>`;
-        const form = slot.querySelector('form');
-        const input = form.querySelector('input');
+    function renameItem(button, getItem, onCommit) {
+        const item = getItem();
+        if (!item || button.querySelector('input')) return;
+        const original = item.name;
+        const input = document.createElement('input');
+        input.className = 'charlab-rename-input';
+        input.type = 'text';
+        input.maxLength = 100;
+        input.value = original;
+        input.setAttribute('aria-label', 'Rename item');
+        button.textContent = '';
+        button.append(input);
         input.focus();
-        form.addEventListener('submit', event => {
-            event.preventDefault();
+        input.select();
+        let finished = false;
+        const finish = commit => {
+            if (finished) return;
+            finished = true;
             const name = input.value.trim();
-            if (!name) { input.focus(); return; }
-            if (kind === 'section') {
-                sectionsState.push({ name, value: '', active: 0, fields: [] });
-                selectedSection = sectionsState.length - 1;
-            } else {
-                const section = sectionsState[selectedSection];
-                if (!section) return;
-                section.fields.push({ name, value: '' });
-                section.active = section.fields.length - 1;
-            }
-            closeAddForms();
+            if (commit && name) onCommit(name);
             persistDraft();
             render();
+        };
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+            if (event.key === 'Escape') { event.preventDefault(); finish(false); }
         });
-        form.querySelector('.charlab-inline-cancel').addEventListener('click', closeAddForms);
+        input.addEventListener('blur', () => finish(true));
     }
 
     function render() {
         sectionList.innerHTML = sectionsState.map((section, index) => `
           <div class="charlab-section-row">
-            <button type="button" class="charlab-section ${index === selectedSection ? 'selected' : ''}" data-index="${index}">${escapeHtml(section.name)}</button>
+            <button type="button" class="charlab-section ${index === selectedSection ? 'selected' : ''}" data-index="${index}" title="Double-click to rename">${escapeHtml(section.name)}</button>
             <button type="button" class="charlab-remove" data-kind="section" data-index="${index}" aria-label="Delete ${escapeHtml(section.name)}" title="Delete section">×</button>
           </div>`).join('');
 
@@ -240,27 +231,21 @@ function openModal() {
         modal.querySelector('.charlab-add-field').disabled = false;
         const fieldRows = section.fields.map((field, index) => `
           <div class="charlab-field-row">
-            <button type="button" class="charlab-field ${index === section.active ? 'selected' : ''}" data-index="${index}">${escapeHtml(field.name)}</button>
+            <button type="button" class="charlab-field ${index === section.active ? 'selected' : ''}" data-index="${index}" title="Double-click to rename">${escapeHtml(field.name)}</button>
             <button type="button" class="charlab-remove" data-kind="field" data-index="${index}" aria-label="Delete ${escapeHtml(field.name)}" title="Delete characteristic">×</button>
           </div>`).join('');
-
-        if (section.fields.length) {
-            if (!section.fields[section.active]) section.active = 0;
-            const field = section.fields[section.active];
-            fieldList.innerHTML = `${fieldRows}
-              <label class="charlab-editor-label" for="charlab-editor">${escapeHtml(field.name)}</label>
-              <textarea id="charlab-editor" class="charlab-editor" placeholder="Enter ${escapeHtml(field.name.toLowerCase())}..."></textarea>`;
-            const editor = fieldList.querySelector('#charlab-editor');
-            editor.value = field.value;
-            editor.addEventListener('input', () => { field.value = editor.value; persistDraft(); });
-        } else {
-            fieldList.innerHTML = `${fieldRows}
-              <label class="charlab-editor-label" for="charlab-section-editor">${escapeHtml(section.name)} notes</label>
-              <textarea id="charlab-section-editor" class="charlab-editor" placeholder="Enter information for this section..."></textarea>`;
-            const editor = fieldList.querySelector('#charlab-section-editor');
-            editor.value = section.value;
-            editor.addEventListener('input', () => { section.value = editor.value; persistDraft(); });
-        }
+        const activeField = section.fields[section.active];
+        const editorMarkup = activeField
+            ? `<label class="charlab-editor-label" for="charlab-editor">${escapeHtml(activeField.name)}</label><textarea id="charlab-editor" class="charlab-editor" placeholder="Enter ${escapeHtml(activeField.name.toLowerCase())}..."></textarea>`
+            : `<label class="charlab-editor-label" for="charlab-section-editor">${escapeHtml(section.name)} notes</label><textarea id="charlab-section-editor" class="charlab-editor" placeholder="Enter information for this section..."></textarea>`;
+        fieldList.innerHTML = `<div class="charlab-field-strip" aria-label="Characteristics">${fieldRows}</div>${editorMarkup}`;
+        const editor = fieldList.querySelector('textarea');
+        editor.value = activeField ? activeField.value : section.value;
+        editor.addEventListener('input', () => {
+            if (activeField) activeField.value = editor.value;
+            else section.value = editor.value;
+            persistDraft();
+        });
     }
 
     const hue = modal.querySelector('.charlab-hue');
@@ -289,10 +274,10 @@ function openModal() {
             sectionsState.splice(Number(remove.dataset.index), 1);
             if (!sectionsState.length) selectedSection = -1;
             else if (selectedSection >= sectionsState.length) selectedSection = sectionsState.length - 1;
-            closeAddForms(); persistDraft(); render(); return;
+            persistDraft(); render(); return;
         }
         const button = event.target.closest('.charlab-section');
-        if (button) { selectedSection = Number(button.dataset.index); closeAddForms(); persistDraft(); render(); }
+        if (button && selectedSection !== Number(button.dataset.index)) { selectedSection = Number(button.dataset.index); persistDraft(); render(); }
     });
     fieldList.addEventListener('click', event => {
         const remove = event.target.closest('.charlab-remove');
@@ -303,12 +288,36 @@ function openModal() {
             persistDraft(); render(); return;
         }
         const button = event.target.closest('.charlab-field');
-        if (button) { sectionsState[selectedSection].active = Number(button.dataset.index); persistDraft(); render(); }
+        if (button && sectionsState[selectedSection].active !== Number(button.dataset.index)) { sectionsState[selectedSection].active = Number(button.dataset.index); persistDraft(); render(); }
     });
 
-    modal.querySelector('.charlab-add-section').addEventListener('click', () => showAddForm('section'));
+    modal.querySelector('.charlab-add-section').addEventListener('click', () => {
+        sectionsState.push({ name: 'New section', value: '', active: 0, fields: [] });
+        selectedSection = sectionsState.length - 1;
+        persistDraft(); render();
+        const button = sectionList.querySelector(`.charlab-section[data-index="${selectedSection}"]`);
+        if (button) renameItem(button, () => sectionsState[selectedSection], name => { sectionsState[selectedSection].name = name; });
+    });
     modal.querySelector('.charlab-add-field').addEventListener('click', () => {
-        if (sectionsState[selectedSection]) showAddForm('field');
+        const section = sectionsState[selectedSection];
+        if (!section) return;
+        section.fields.push({ name: 'New characteristic', value: '' });
+        section.active = section.fields.length - 1;
+        persistDraft(); render();
+        const button = fieldList.querySelector(`.charlab-field[data-index="${section.active}"]`);
+        if (button) renameItem(button, () => section.fields[section.active], name => { section.fields[section.active].name = name; });
+    });
+    sectionList.addEventListener('dblclick', event => {
+        const button = event.target.closest('.charlab-section');
+        if (!button) return;
+        const index = Number(button.dataset.index);
+        renameItem(button, () => sectionsState[index], name => { sectionsState[index].name = name; });
+    });
+    fieldList.addEventListener('dblclick', event => {
+        const button = event.target.closest('.charlab-field');
+        if (!button) return;
+        const index = Number(button.dataset.index);
+        renameItem(button, () => sectionsState[selectedSection]?.fields[index], name => { sectionsState[selectedSection].fields[index].name = name; });
     });
     modal.querySelector('.charlab-close').addEventListener('click', closeModal);
     modal.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });

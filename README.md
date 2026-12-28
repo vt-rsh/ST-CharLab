@@ -13,3 +13,6 @@ also stores its editable structure in the character card's extension data.
 The extension does not read chat messages or roleplay history. Draft autosave is local
 to the browser and keyed to the selected character; final saving uses SillyTavern's
 normal character editor save flow.
+
+
+In the editor, characteristic buttons are arranged in a horizontally scrollable row. Click a characteristic to edit its value; double-click a section or characteristic name to rename it. New items are created immediately and their values are autosaved locally while you type.

@@ -140,15 +140,35 @@
 }
 .charlab-sections,
 .charlab-field-list {
-    overflow: auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: .45em;
+    gap: .55em;
     padding: .1em .3em .3em .1em;
 }
-.charlab-section-row,
-.charlab-field-row { display: flex; gap: .4em; align-items: stretch; }
+.charlab-sections { overflow-y: auto; overflow-x: hidden; }
+.charlab-field-list { flex: 1 1 auto; overflow: hidden; }
+.charlab-field-strip {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: stretch;
+    gap: .5em;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: .1em .1em .55em;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--charlab-accent), transparent 18%) transparent;
+}
+.charlab-field-strip::-webkit-scrollbar { height: 7px; }
+.charlab-field-strip::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 20%);
+}
+.charlab-section-row { display: flex; flex: 0 0 auto; width: 100%; gap: .4em; align-items: stretch; }
+.charlab-field-row { display: flex; flex: 0 0 auto; gap: .4em; align-items: stretch; min-width: max-content; }
 .charlab-section {
     flex: 1;
     min-width: 0;
@@ -166,8 +186,9 @@
 
 /* Characteristics: lighter sage/emerald, visually subordinate to section buttons. */
 .charlab-field {
-    flex: 1;
-    min-width: 0;
+    flex: 0 0 auto;
+    min-width: 112px;
+    max-width: 240px;
     text-align: left;
     overflow-wrap: anywhere;
     background: color-mix(in srgb, var(--charlab-accent), #26372e 72%) !important;
@@ -213,29 +234,6 @@
     line-height: 1.5;
 }
 .charlab-empty { margin: .5em; opacity: .65; }
-
-/* Inline add controls replace browser prompt dialogs. */
-.charlab-inline-add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .4em;
-    padding: .45em;
-    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 55%);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--charlab-accent), transparent 94%);
-}
-.charlab-inline-input {
-    box-sizing: border-box;
-    min-width: 0;
-    flex: 1 1 120px;
-    color: var(--SmartThemeBodyColor, #eee);
-    background: var(--SmartThemeChatBGColor, #111);
-    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 45%);
-    border-radius: 6px;
-    padding: .55em .65em;
-}
-.charlab-inline-add button { padding: .45em .7em; font-size: .9em; }
-.charlab-inline-cancel { opacity: .75; }
 
 .charlab-footer {
     display: flex;
