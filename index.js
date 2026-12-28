@@ -21,7 +21,8 @@ function escapeHtml(value) {
 
 function currentCharacter() {
     const ctx = context();
-    return Number.isInteger(ctx.characterId) ? ctx.characters?.[ctx.characterId] : null;
+    const id = Number(ctx.characterId);
+    return Number.isInteger(id) && id >= 0 ? ctx.characters?.[id] ?? null : null;
 }
 
 function addLauncher() {
@@ -39,17 +40,16 @@ function addLauncher() {
 
 function open() {
     const character = currentCharacter();
-    if (!character) return;
     close();
     activeButton = document.activeElement;
-    const saved = character.data?.extensions?.[FIELD];
+    const saved = character?.data?.extensions?.[FIELD];
     const state = saved?.sections?.length ? clone(saved.sections) : clone(defaults);
     const modal = document.createElement('section');
     modal.className = 'charlab-modal';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.innerHTML = `
-      <header class="charlab-top"><button class="charlab-avatar" type="button" title="${escapeHtml(tr('Click to select a new avatar for this character'))}"><img src="${escapeHtml(character.avatar ? `/characters/${encodeURIComponent(character.avatar)}` : '')}" alt="avatar"></button>
+      <header class="charlab-top"><button class="charlab-avatar" type="button" title="${escapeHtml(tr('Click to select a new avatar for this character'))}"><img src="${escapeHtml(character?.avatar ? `/characters/${encodeURIComponent(character.avatar)}` : '')}" alt="avatar"></button>
         <div class="charlab-shortcuts"><button data-target="#description_textarea">${escapeHtml(tr('Character Description'))}</button><button data-target="#character_world">${escapeHtml(tr('Character Lorebook'))}</button><button data-target="#world_info">${escapeHtml(tr('Chat Lorebook'))}</button><button data-target="#firstmessage_textarea">${escapeHtml(tr('First message'))}</button></div>
         <div class="charlab-theme"><input class="charlab-hue" type="range" min="95" max="170" value="145" aria-label="Theme hue"><label><input class="charlab-adaptive" type="checkbox"> ${escapeHtml(tr('Adaptive theme'))}</label></div><button class="charlab-close" type="button" title="${escapeHtml(tr('Close'))}">×</button></header>
       <main class="charlab-body"><aside class="charlab-nav"><button class="charlab-add-section">+ ${escapeHtml(tr('Add'))}</button><div class="charlab-sections"></div></aside><section class="charlab-fields"><div class="charlab-field-list"></div><button class="charlab-add-field">+</button></section></main>
@@ -136,7 +136,11 @@ function open() {
         nativeDescription.value = base ? `${base}\n\n${output}` : output;
         nativeDescription.dispatchEvent(new Event('input', { bubbles: true }));
         nativeDescription.dispatchEvent(new Event('change', { bubbles: true }));
-        await context().writeExtensionField(context().characterId, FIELD, { sections: state, selected, generated: output, hue: Number(hue.value), adaptive: adaptive.checked });
+        const ctx = context();
+        const id = Number(ctx.characterId);
+        if (character && Number.isInteger(id) && typeof ctx.writeExtensionField === 'function') {
+            await ctx.writeExtensionField(id, FIELD, { sections: state, selected, generated: output, hue: Number(hue.value), adaptive: adaptive.checked });
+        }
         document.querySelector('#character_popup_ok')?.click();
         close();
     };
