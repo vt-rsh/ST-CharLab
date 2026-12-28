@@ -1,4 +1,5 @@
 const FIELD = 'charlab';
+const THEME_STORAGE_KEY = 'charlab:theme';
 const DEFAULT_SECTIONS = [
     { name: 'The main', fields: ['Name', 'Birthday', 'Age', 'Gender'] },
     { name: 'Appearance', fields: ['Height', 'Hair', 'Skin', 'Face', 'Body', 'Eye color', 'Features', 'Accessories', 'Clothing'] },
@@ -63,6 +64,32 @@ function removeDraft(character) {
     try { localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
 }
 
+function readThemeSettings() {
+    try {
+        const value = localStorage.getItem(THEME_STORAGE_KEY);
+        if (!value) return null;
+        const parsed = JSON.parse(value);
+        return {
+            hue: Number.isFinite(Number(parsed?.hue)) ? Math.max(0, Math.min(359, Number(parsed.hue))) : 150,
+            adaptive: Boolean(parsed?.adaptive),
+        };
+    } catch (error) {
+        console.warn('[CharLab] Could not read theme settings:', error);
+        return null;
+    }
+}
+
+function writeThemeSettings(hue, adaptive) {
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({
+            hue: Math.max(0, Math.min(359, Number(hue) || 0)),
+            adaptive: Boolean(adaptive),
+        }));
+    } catch (error) {
+        console.warn('[CharLab] Could not save theme settings:', error);
+    }
+}
+
 function normalizeSections(raw) {
     const source = Array.isArray(raw) && raw.length ? raw : clone(DEFAULT_SECTIONS);
     return source.map(section => ({
@@ -123,6 +150,7 @@ function openModal() {
     const saved = character?.data?.extensions?.[FIELD] ?? null;
     const draft = readDraft(character);
     const source = draft?.sections ? draft : saved;
+    const themeSettings = readThemeSettings();
     const sectionsState = normalizeSections(source?.sections);
     let selectedSection = Math.max(0, Math.min(Number(source?.selected) || 0, sectionsState.length - 1));
 
@@ -272,13 +300,16 @@ function openModal() {
     const hue = modal.querySelector('.charlab-hue');
     const adaptive = modal.querySelector('.charlab-adaptive');
     const themeControls = modal.querySelector('.charlab-theme-controls');
-    hue.value = String(source?.hue ?? 150);
-    adaptive.checked = Boolean(source?.adaptive);
+    // Theme is a global CharLab preference, independent of the currently edited card.
+    // Fall back to the card/draft values once for users upgrading from older versions.
+    hue.value = String(themeSettings?.hue ?? source?.hue ?? 150);
+    adaptive.checked = themeSettings?.adaptive ?? Boolean(source?.adaptive);
 
     function updateTheme() {
         const quoteColor = getComputedStyle(document.body).getPropertyValue('--SmartThemeQuoteColor').trim();
         modal.style.setProperty('--charlab-accent', adaptive.checked && quoteColor ? quoteColor : `hsl(${hue.value} 48% 38%)`);
         hue.disabled = adaptive.checked;
+        writeThemeSettings(hue.value, adaptive.checked);
         persistDraft();
     }
     hue.addEventListener('input', updateTheme);

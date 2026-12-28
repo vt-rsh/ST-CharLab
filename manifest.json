@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "CharLab",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "minimum_client_version": "1.14.0",
   "hooks": {
     "activate": "activate"
