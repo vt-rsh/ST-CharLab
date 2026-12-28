@@ -1,52 +1,37 @@
 const FIELD = 'charlab';
-const defaults = [
-    { name: 'The main', fields: ['Name', 'Birthday', 'Age', 'Gender'].map(name => ({ name, value: '' })) },
-    { name: 'Appearance', fields: ['Height', 'Hair', 'Skin', 'Face', 'Body', 'Eye color', 'Features', 'Accessories', 'Clothing'].map(name => ({ name, value: '' })) },
+
+const DEFAULT_SECTIONS = [
+    { name: 'The main', fields: ['Name', 'Birthday', 'Age', 'Gender'] },
+    { name: 'Appearance', fields: ['Height', 'Hair', 'Skin', 'Face', 'Body', 'Eye color', 'Features', 'Accessories', 'Clothing'] },
     { name: 'Movement', fields: [] },
     { name: 'Voice', fields: [] },
     { name: 'Speech', fields: [] },
-    { name: 'Behavior', fields: ['Personality', 'Alone', 'In public', 'Likes', 'Dislikes', 'Petty Habits', 'Phobias', 'Reaction to touch', 'Everyday personality traits'].map(name => ({ name, value: '' })) },
-    { name: 'Sexual Behavior', fields: ['Genitals', 'Role', 'Sexual Style', 'Preferences (Kinks)', 'Aftercare'].map(name => ({ name, value: '' })) },
+    { name: 'Behavior', fields: ['Personality', 'Alone', 'In public', 'Likes', 'Dislikes', 'Petty Habits', 'Phobias', 'Reaction to touch', 'Everyday personality traits'] },
+    { name: 'Sexual Behavior', fields: ['Genitals', 'Role', 'Sexual Style', 'Preferences (Kinks)', 'Aftercare'] },
     { name: 'Biography', fields: [] },
 ];
 
 const clone = value => JSON.parse(JSON.stringify(value));
-const context = () => SillyTavern.getContext();
-const tr = text => context().t?.(text) ?? text;
-let activeButton;
+const getContext = () => window.SillyTavern?.getContext?.() ?? {};
 let launcherObserver;
-let clickListenerAdded = false;
+let delegatedClickInstalled = false;
+let lastFocus = null;
 
 function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
 }
 
-function currentCharacter() {
-    const ctx = context();
-    const id = Number(ctx.characterId);
-    return Number.isInteger(id) && id >= 0 ? ctx.characters?.[id] ?? null : null;
+function getCurrentCharacter() {
+    const context = getContext();
+    const id = Number(context.characterId);
+    return Number.isInteger(id) && id >= 0 ? context.characters?.[id] ?? null : null;
 }
 
-function addLauncher() {
-    const head = document.querySelector('#description_div .flex-container.alignitemscenter');
-    if (!head || head.querySelector('.charlab-launch')) return;
-    const button = document.createElement('button');
-    button.className = 'charlab-launch menu_button';
-    button.type = 'button';
-    button.title = 'Open CharLab';
-    button.setAttribute('aria-label', 'Open CharLab');
-    button.textContent = '🦋';
-    head.append(button);
-}
-
-function open() {
-    let character = null;
-    try { character = currentCharacter(); } catch { /* Opening the editor does not require chat context. */ }
-    close();
-    activeButton = document.activeElement;
-    const saved = character?.data?.extensions?.[FIELD];
-    const rawSections = saved?.sections?.length ? clone(saved.sections) : clone(defaults);
-    const state = rawSections.map(section => ({
+function normalizeSections(raw) {
+    const source = Array.isArray(raw) && raw.length ? raw : clone(DEFAULT_SECTIONS);
+    return source.map(section => ({
         name: String(section?.name ?? 'Section'),
         value: String(section?.value ?? ''),
         active: Number.isInteger(section?.active) ? section.active : 0,
@@ -54,127 +39,312 @@ function open() {
             ? { name: field, value: '' }
             : { name: String(field?.name ?? 'Field'), value: String(field?.value ?? '') }) : [],
     }));
+}
+
+function addLauncher() {
+    const header = document.querySelector('#description_div > .flex-container.alignitemscenter');
+    if (!header || header.querySelector('.charlab-launch')) return;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'charlab-launch menu_button';
+    button.title = 'Open CharLab';
+    button.setAttribute('aria-label', 'Open CharLab');
+    button.textContent = '🦋';
+    header.append(button);
+}
+
+function buildDescription(sections) {
+    const lines = ['About {{char}}:', ''];
+    sections.forEach(section => {
+        lines.push(section.name);
+        if (section.fields.length) {
+            section.fields.forEach(field => lines.push(`${field.name}: ${field.value ?? ''}`));
+        } else if (section.value) {
+            lines.push(section.value);
+        }
+        lines.push('');
+    });
+    return lines.join('\n').trimEnd();
+}
+
+function setExtensionDataOnForm(value) {
+    const input = document.querySelector('#character_json_data');
+    if (!input) return;
+
+    let data = {};
+    try {
+        data = input.value ? JSON.parse(input.value) : {};
+    } catch {
+        data = {};
+    }
+    data.extensions ??= {};
+    data.extensions[FIELD] = value;
+    input.value = JSON.stringify(data);
+}
+
+function closeModal() {
+    document.querySelector('.charlab-modal')?.remove();
+    lastFocus?.focus?.();
+}
+
+function openModal() {
+    const character = getCurrentCharacter();
+    const saved = character?.data?.extensions?.[FIELD] ?? null;
+    const sectionsState = normalizeSections(saved?.sections);
+    let selectedSection = Math.max(0, Math.min(Number(saved?.selected) || 0, sectionsState.length - 1));
+
+    closeModal();
+    lastFocus = document.activeElement;
+
     const modal = document.createElement('section');
     modal.className = 'charlab-modal';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'CharLab character editor');
     modal.innerHTML = `
-      <header class="charlab-top"><button class="charlab-avatar" type="button" title="${escapeHtml(tr('Click to select a new avatar for this character'))}"><img src="${escapeHtml(character?.avatar ? `/characters/${encodeURIComponent(character.avatar)}` : '')}" alt="avatar"></button>
-        <div class="charlab-shortcuts"><button data-target="#description_textarea">${escapeHtml(tr('Character Description'))}</button><button data-target="#character_world">${escapeHtml(tr('Character Lorebook'))}</button><button data-target="#world_info">${escapeHtml(tr('Chat Lorebook'))}</button><button data-target="#firstmessage_textarea">${escapeHtml(tr('First message'))}</button></div>
-        <div class="charlab-theme"><input class="charlab-hue" type="range" min="95" max="170" value="145" aria-label="Theme hue"><label><input class="charlab-adaptive" type="checkbox"> ${escapeHtml(tr('Adaptive theme'))}</label></div><button class="charlab-close" type="button" title="${escapeHtml(tr('Close'))}">×</button></header>
-      <main class="charlab-body"><aside class="charlab-nav"><button class="charlab-add-section">+ ${escapeHtml(tr('Add'))}</button><div class="charlab-sections"></div></aside><section class="charlab-fields"><div class="charlab-field-list"></div><button class="charlab-add-field">+</button></section></main>
-      <footer class="charlab-footer"><button class="charlab-save">${escapeHtml(tr('Save'))}</button></footer>`;
+      <div class="charlab-shell">
+        <header class="charlab-top">
+          <button class="charlab-avatar" type="button" title="Select character avatar" aria-label="Select character avatar">
+            <img alt="Character avatar">
+          </button>
+          <div class="charlab-shortcuts">
+            <button type="button" data-target="#description_textarea">Extended description</button>
+            <button type="button" data-target=".character_world_info_selector">Character lorebook</button>
+            <button type="button" data-target="#world_info">Chat lorebook</button>
+            <button type="button" data-target="#firstmessage_textarea">First message</button>
+          </div>
+          <div class="charlab-theme">
+            <button type="button" class="charlab-theme-toggle" aria-label="Theme settings" title="Theme settings">⚙</button>
+            <div class="charlab-theme-controls">
+              <input class="charlab-hue" type="range" min="95" max="170" value="145" aria-label="Theme hue">
+              <label><input class="charlab-adaptive" type="checkbox"> Adaptive theme</label>
+            </div>
+          </div>
+          <button class="charlab-close" type="button" aria-label="Close CharLab" title="Close">×</button>
+        </header>
+        <main class="charlab-body">
+          <aside class="charlab-nav">
+            <button class="charlab-add-section" type="button">＋ Add section</button>
+            <div class="charlab-sections" aria-label="Character sections"></div>
+          </aside>
+          <section class="charlab-fields">
+            <div class="charlab-field-list" aria-label="Section fields"></div>
+            <button class="charlab-add-field" type="button">＋ Add characteristic</button>
+          </section>
+        </main>
+        <footer class="charlab-footer">
+          <span class="charlab-status" aria-live="polite"></span>
+          <button class="charlab-save" type="button">Save to character description</button>
+        </footer>
+      </div>`;
+
     document.body.append(modal);
-    const sections = modal.querySelector('.charlab-sections');
+
+    const avatarImage = modal.querySelector('.charlab-avatar img');
+    if (character?.avatar) avatarImage.src = `/characters/${encodeURIComponent(character.avatar)}`;
+    else avatarImage.src = 'img/ai4.png';
+
+    const sectionList = modal.querySelector('.charlab-sections');
     const fieldList = modal.querySelector('.charlab-field-list');
-    let selected = Math.min(saved?.selected ?? 0, Math.max(0, state.length - 1));
+    const status = modal.querySelector('.charlab-status');
 
     function render() {
-        sections.innerHTML = state.map((section, i) => `<div class="charlab-section-row"><button class="charlab-section ${i === selected ? 'selected' : ''}" data-index="${i}">${escapeHtml(section.name)}</button><button class="charlab-remove" data-kind="section" data-index="${i}" title="${escapeHtml(tr('Delete'))}">×</button></div>`).join('');
-        const section = state[selected];
-        fieldList.innerHTML = section ? section.fields.map((field, i) => `<div class="charlab-field-row"><button class="charlab-field ${section.active === i ? 'selected' : ''}" data-index="${i}">${escapeHtml(field.name)}</button><button class="charlab-remove" data-kind="field" data-index="${i}" title="${escapeHtml(tr('Delete'))}">×</button></div>`).join('') : '';
-        if (section?.fields.length) {
-            if (!Number.isInteger(section.active) || !section.fields[section.active]) section.active = 0;
-            const entry = section.fields[section.active];
-            fieldList.insertAdjacentHTML('beforeend', `<label class="charlab-editor-label">${escapeHtml(entry.name)}:</label><textarea class="charlab-editor" aria-label="${escapeHtml(entry.name)}"></textarea>`);
-            fieldList.querySelector('.charlab-editor').value = entry.value || '';
-            fieldList.querySelector('.charlab-editor').addEventListener('input', e => entry.value = e.target.value);
-        } else if (section) {
-            fieldList.insertAdjacentHTML('beforeend', `<textarea class="charlab-editor charlab-section-editor" aria-label="${escapeHtml(section.name)}"></textarea>`);
-            fieldList.querySelector('textarea').value = section.value || '';
-            fieldList.querySelector('textarea').addEventListener('input', e => section.value = e.target.value);
+        sectionList.innerHTML = sectionsState.map((section, index) => `
+          <div class="charlab-section-row">
+            <button type="button" class="charlab-section ${index === selectedSection ? 'selected' : ''}" data-index="${index}">${escapeHtml(section.name)}</button>
+            <button type="button" class="charlab-remove" data-kind="section" data-index="${index}" aria-label="Delete ${escapeHtml(section.name)}" title="Delete section">×</button>
+          </div>`).join('');
+
+        const section = sectionsState[selectedSection];
+        if (!section) {
+            fieldList.innerHTML = '<p class="charlab-empty">Add a section to begin.</p>';
+            modal.querySelector('.charlab-add-field').disabled = true;
+            return;
+        }
+        modal.querySelector('.charlab-add-field').disabled = false;
+
+        const fieldRows = section.fields.map((field, index) => `
+          <div class="charlab-field-row">
+            <button type="button" class="charlab-field ${index === section.active ? 'selected' : ''}" data-index="${index}">${escapeHtml(field.name)}</button>
+            <button type="button" class="charlab-remove" data-kind="field" data-index="${index}" aria-label="Delete ${escapeHtml(field.name)}" title="Delete characteristic">×</button>
+          </div>`).join('');
+
+        if (section.fields.length) {
+            if (!section.fields[section.active]) section.active = 0;
+            const field = section.fields[section.active];
+            fieldList.innerHTML = `${fieldRows}
+              <label class="charlab-editor-label" for="charlab-editor">${escapeHtml(field.name)}</label>
+              <textarea id="charlab-editor" class="charlab-editor" placeholder="Enter ${escapeHtml(field.name.toLowerCase())}..."></textarea>`;
+            const editor = fieldList.querySelector('#charlab-editor');
+            editor.value = field.value;
+            editor.addEventListener('input', () => { field.value = editor.value; });
+        } else {
+            fieldList.innerHTML = `${fieldRows}
+              <label class="charlab-editor-label" for="charlab-section-editor">${escapeHtml(section.name)} notes</label>
+              <textarea id="charlab-section-editor" class="charlab-editor" placeholder="Enter information for this section..."></textarea>`;
+            const editor = fieldList.querySelector('#charlab-section-editor');
+            editor.value = section.value;
+            editor.addEventListener('input', () => { section.value = editor.value; });
         }
     }
+
     render();
-    modal.querySelector('.charlab-avatar').onclick = () => document.querySelector('#add_avatar_button')?.click();
-    sections.addEventListener('click', e => {
-        const remove = e.target.closest('.charlab-remove');
+
+    modal.querySelector('.charlab-avatar').addEventListener('click', () => {
+        document.querySelector('#add_avatar_button')?.click();
+    });
+
+    sectionList.addEventListener('click', event => {
+        const remove = event.target.closest('.charlab-remove');
         if (remove) {
-            state.splice(Number(remove.dataset.index), 1);
-            selected = Math.min(selected, state.length - 1);
+            sectionsState.splice(Number(remove.dataset.index), 1);
+            if (!sectionsState.length) selectedSection = -1;
+            else selectedSection = Math.min(selectedSection, sectionsState.length - 1);
             render();
             return;
         }
-        const item = e.target.closest('.charlab-section');
-        if (item) { selected = Number(item.dataset.index); render(); }
-    });
-    fieldList.addEventListener('click', e => {
-        const remove = e.target.closest('.charlab-remove');
-        if (remove) {
-            state[selected].fields.splice(Number(remove.dataset.index), 1);
-            state[selected].active = Math.min(state[selected].active || 0, state[selected].fields.length - 1);
-            render(); return;
+        const button = event.target.closest('.charlab-section');
+        if (button) {
+            selectedSection = Number(button.dataset.index);
+            render();
         }
-        const item = e.target.closest('.charlab-field');
-        if (item) { state[selected].active = Number(item.dataset.index); render(); }
     });
-    modal.querySelector('.charlab-add-section').onclick = () => {
-        const name = prompt(tr('Section name'));
-        if (name?.trim()) { state.push({ name: name.trim(), fields: [] }); selected = state.length - 1; render(); }
-    };
-    modal.querySelector('.charlab-add-field').onclick = () => {
-        if (!state[selected]) return;
-        const name = prompt(tr('Field name'));
-        if (name?.trim()) { state[selected].fields.push({ name: name.trim(), value: '' }); state[selected].active = state[selected].fields.length - 1; render(); }
-    };
-    modal.querySelector('.charlab-close').onclick = close;
-    modal.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-    modal.querySelectorAll('.charlab-shortcuts button').forEach(button => button.onclick = () => {
-        const target = document.querySelector(button.dataset.target);
-        close();
-        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        target?.focus?.();
+
+    fieldList.addEventListener('click', event => {
+        const remove = event.target.closest('.charlab-remove');
+        if (remove) {
+            const section = sectionsState[selectedSection];
+            section.fields.splice(Number(remove.dataset.index), 1);
+            section.active = Math.max(0, Math.min(section.active, section.fields.length - 1));
+            render();
+            return;
+        }
+        const button = event.target.closest('.charlab-field');
+        if (button) {
+            sectionsState[selectedSection].active = Number(button.dataset.index);
+            render();
+        }
     });
+
+    modal.querySelector('.charlab-add-section').addEventListener('click', () => {
+        const name = window.prompt('New section name:');
+        if (!name?.trim()) return;
+        sectionsState.push({ name: name.trim(), value: '', active: 0, fields: [] });
+        selectedSection = sectionsState.length - 1;
+        render();
+    });
+
+    modal.querySelector('.charlab-add-field').addEventListener('click', () => {
+        const section = sectionsState[selectedSection];
+        if (!section) return;
+        const name = window.prompt('New characteristic name:');
+        if (!name?.trim()) return;
+        section.fields.push({ name: name.trim(), value: '' });
+        section.active = section.fields.length - 1;
+        render();
+    });
+
+    modal.querySelector('.charlab-close').addEventListener('click', closeModal);
+    modal.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeModal();
+    });
+
+    modal.querySelectorAll('.charlab-shortcuts [data-target]').forEach(button => {
+        button.addEventListener('click', () => {
+            const target = document.querySelector(button.dataset.target);
+            if (!target) {
+                status.textContent = 'That standard panel is not available in the current editor.';
+                return;
+            }
+            closeModal();
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.focus?.();
+            if (target.matches('select')) target.click();
+        });
+    });
+
     const hue = modal.querySelector('.charlab-hue');
     const adaptive = modal.querySelector('.charlab-adaptive');
-    hue.value = saved?.hue ?? 145;
+    const themeControls = modal.querySelector('.charlab-theme-controls');
+    hue.value = String(saved?.hue ?? 145);
     adaptive.checked = Boolean(saved?.adaptive);
-    const setHue = () => modal.style.setProperty('--charlab-hue', adaptive.checked ? getComputedStyle(document.body).getPropertyValue('--SmartThemeQuoteColor') || '#4e9c79' : `hsl(${hue.value} 48% 36%)`);
-    hue.oninput = setHue; adaptive.onchange = setHue; setHue();
-    modal.querySelector('.charlab-save').onclick = async () => {
+    themeControls.hidden = true;
+
+    function updateTheme() {
+        const quoteColor = getComputedStyle(document.body).getPropertyValue('--SmartThemeQuoteColor').trim();
+        modal.style.setProperty('--charlab-accent', adaptive.checked && quoteColor ? quoteColor : `hsl(${hue.value} 48% 36%)`);
+        hue.disabled = adaptive.checked;
+    }
+    hue.addEventListener('input', updateTheme);
+    adaptive.addEventListener('change', updateTheme);
+    modal.querySelector('.charlab-theme-toggle').addEventListener('click', () => {
+        themeControls.hidden = !themeControls.hidden;
+    });
+    updateTheme();
+
+    modal.querySelector('.charlab-save').addEventListener('click', async () => {
         const nativeDescription = document.querySelector('#description_textarea');
-        if (!nativeDescription) return;
-        const output = ['About {{char}}:', '', ...state.flatMap(section => {
-            const lines = [section.name];
-            for (const field of section.fields) lines.push(`${field.name}: ${field.value || ''}`);
-            if (section.value) lines.push(section.value);
-            return [...lines, ''];
-        })].join('\n').trimEnd();
-        const previous = saved?.generated || '';
-        const existing = nativeDescription.value.trimEnd();
-        const base = previous && existing.endsWith(previous) ? existing.slice(0, -previous.length).trimEnd() : existing;
-        nativeDescription.value = base ? `${base}\n\n${output}` : output;
+        if (!nativeDescription) {
+            status.textContent = 'The native character description field was not found.';
+            return;
+        }
+
+        const generated = buildDescription(sectionsState);
+        const previousGenerated = String(saved?.generated ?? '');
+        const currentText = nativeDescription.value.trimEnd();
+        const baseText = previousGenerated && currentText.endsWith(previousGenerated)
+            ? currentText.slice(0, -previousGenerated.length).trimEnd()
+            : currentText;
+        const nextDescription = baseText ? `${baseText}\n\n${generated}` : generated;
+
+        const extensionData = {
+            sections: clone(sectionsState),
+            selected: Math.max(0, selectedSection),
+            generated,
+            hue: Number(hue.value),
+            adaptive: adaptive.checked,
+        };
+
+        nativeDescription.value = nextDescription;
         nativeDescription.dispatchEvent(new Event('input', { bubbles: true }));
         nativeDescription.dispatchEvent(new Event('change', { bubbles: true }));
-        const ctx = context();
-        const id = Number(ctx.characterId);
-        if (character && Number.isInteger(id) && typeof ctx.writeExtensionField === 'function') {
-            await ctx.writeExtensionField(id, FIELD, { sections: state, selected, generated: output, hue: Number(hue.value), adaptive: adaptive.checked });
-        }
-        document.querySelector('#character_popup_ok')?.click();
-        close();
-    };
-}
+        setExtensionDataOnForm(extensionData);
 
-function close() {
-    document.querySelector('.charlab-modal')?.remove();
-    activeButton?.focus?.();
+        const context = getContext();
+        const id = Number(context.characterId);
+        if (Number.isInteger(id) && id >= 0 && typeof context.writeExtensionField === 'function') {
+            try {
+                await context.writeExtensionField(id, FIELD, extensionData);
+            } catch (error) {
+                console.error('[CharLab] Failed to save extension data:', error);
+                status.textContent = 'Description updated, but editor data could not be saved to the card.';
+                return;
+            }
+        }
+
+        // Use SillyTavern's own character save flow so the native description stays authoritative.
+        document.querySelector('#character_popup_ok')?.click();
+        closeModal();
+    });
 }
 
 export function activate() {
     addLauncher();
-    if (!clickListenerAdded) {
+
+    if (!delegatedClickInstalled) {
         document.addEventListener('click', event => {
-            if (event.target.closest?.('.charlab-launch')) {
-                event.preventDefault();
-                event.stopPropagation();
-                open();
-            }
+            const launcher = event.target instanceof Element ? event.target.closest('.charlab-launch') : null;
+            if (!launcher) return;
+            event.preventDefault();
+            event.stopPropagation();
+            openModal();
         }, true);
-        clickListenerAdded = true;
+        delegatedClickInstalled = true;
     }
+
     if (!launcherObserver) {
-        launcherObserver = new MutationObserver(addLauncher);
+        launcherObserver = new MutationObserver(() => addLauncher());
         launcherObserver.observe(document.body, { childList: true, subtree: true });
     }
 }

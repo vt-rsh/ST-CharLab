@@ -1,22 +1,220 @@
-.charlab-launch { color: #42b879 !important; border: 1px solid currentColor !important; margin-inline-start: .5em; font-size: 1.15em; }
-.charlab-modal { --charlab-hue: hsl(145 48% 36%); position: fixed; z-index: 10000; inset: 4vh 5vw; display: flex; flex-direction: column; color: var(--SmartThemeBodyColor, #eee); background: var(--SmartThemeBlurTintColor, #1b211f); border: 1px solid var(--charlab-hue); border-radius: 12px; box-shadow: 0 16px 70px #000b; overflow: hidden; }
-.charlab-modal button { color: inherit; background: color-mix(in srgb, var(--charlab-hue), transparent 78%); border: 1px solid color-mix(in srgb, var(--charlab-hue), transparent 30%); border-radius: 7px; padding: .55em .8em; cursor: pointer; }
-.charlab-modal button:hover, .charlab-modal button.selected { background: color-mix(in srgb, var(--charlab-hue), transparent 48%); }
-.charlab-top { display: flex; align-items: center; gap: 1em; padding: 1em; border-bottom: 1px solid color-mix(in srgb, var(--charlab-hue), transparent 45%); }
-.charlab-avatar { width: 92px; height: 92px; flex: 0 0 92px; cursor: pointer; }
-.charlab-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-.charlab-shortcuts { display: flex; flex-wrap: wrap; gap: .5em; flex: 1; }
-.charlab-theme { display: grid; gap: .5em; font-size: .85em; }
-.charlab-theme input[type=range] { width: 125px; }
-.charlab-close { font-size: 1.4em; }
-.charlab-body { display: grid; grid-template-columns: minmax(190px, 28%) 1fr; gap: 1em; min-height: 0; flex: 1; padding: 1em; }
-.charlab-nav, .charlab-fields { display: flex; min-height: 0; flex-direction: column; gap: .5em; }
-.charlab-sections, .charlab-field-list { overflow: auto; display: flex; flex-direction: column; gap: .4em; }
-.charlab-section-row, .charlab-field-row { display: flex; gap: .35em; }
-.charlab-section, .charlab-field { flex: 1; text-align: left; }
-.charlab-remove { color: #eaa !important; padding-inline: .65em !important; }
-.charlab-editor-label { font-weight: 700; margin-top: .5em; }
-.charlab-editor { flex: 1; min-height: 180px; resize: none; color: var(--SmartThemeBodyColor, #eee); background: var(--SmartThemeChatBGColor, #111); border: 1px solid color-mix(in srgb, var(--charlab-hue), transparent 35%); border-radius: 8px; padding: 1em; }
-.charlab-footer { display: flex; justify-content: flex-end; padding: 1em; border-top: 1px solid color-mix(in srgb, var(--charlab-hue), transparent 45%); }
-.charlab-save { min-width: 120px; font-weight: 700; }
-@media (max-width: 720px) { .charlab-modal { inset: 1vh 1vw; } .charlab-top { flex-wrap: wrap; } .charlab-body { grid-template-columns: 38% 1fr; padding: .6em; } .charlab-avatar { width: 64px; height: 64px; flex-basis: 64px; } }
+.charlab-launch {
+    color: #42b879 !important;
+    border: 1px solid currentColor !important;
+    margin-inline-start: .55em;
+    min-width: 2.2em;
+    font-size: 1.05em;
+}
+.charlab-modal {
+    --charlab-accent: hsl(145 48% 36%);
+    position: fixed;
+    z-index: 100000;
+    inset: 4vh 5vw;
+    display: grid;
+    place-items: center;
+    color: var(--SmartThemeBodyColor, #e8eee9);
+    background: rgb(5 12 9 / 48%);
+    backdrop-filter: blur(5px);
+}
+.charlab-shell {
+    width: min(1120px, 100%);
+    height: min(820px, 100%);
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--charlab-accent);
+    border-radius: 15px;
+    background: var(--SmartThemeBlurTintColor, #1b211f);
+    box-shadow: 0 18px 75px #000b, 0 0 0 1px color-mix(in srgb, var(--charlab-accent), transparent 65%);
+}
+.charlab-shell button {
+    color: inherit;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 82%);
+    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 28%);
+    border-radius: 8px;
+    padding: .58em .82em;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.charlab-shell button:hover,
+.charlab-shell button.selected {
+    background: color-mix(in srgb, var(--charlab-accent), transparent 58%);
+    border-color: var(--charlab-accent);
+}
+.charlab-shell button:focus-visible,
+.charlab-shell textarea:focus-visible,
+.charlab-shell input:focus-visible {
+    outline: 2px solid var(--charlab-accent);
+    outline-offset: 2px;
+}
+.charlab-shell button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+.charlab-top {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    padding: 1em 1.15em;
+    border-bottom: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 50%);
+}
+.charlab-avatar {
+    width: 92px;
+    height: 92px;
+    flex: 0 0 92px;
+    padding: 4px !important;
+}
+.charlab-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+.charlab-shortcuts {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: .55em;
+}
+.charlab-shortcuts button {
+    min-height: 2.6em;
+}
+.charlab-theme {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.charlab-theme-toggle {
+    width: 2.6em;
+    height: 2.6em;
+    padding: 0 !important;
+    font-size: 1.15em;
+}
+.charlab-theme-controls {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + .55em);
+    right: 0;
+    display: grid;
+    gap: .55em;
+    min-width: 190px;
+    padding: .8em;
+    border: 1px solid var(--charlab-accent);
+    border-radius: 9px;
+    background: var(--SmartThemeBlurTintColor, #1b211f);
+    box-shadow: 0 8px 24px #0008;
+}
+.charlab-theme-controls[hidden] { display: none; }
+.charlab-theme-controls input[type="range"] { width: 100%; accent-color: var(--charlab-accent); }
+.charlab-theme-controls label { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
+.charlab-close {
+    align-self: flex-start;
+    font-size: 1.35em;
+    line-height: 1;
+    padding: .35em .55em !important;
+}
+.charlab-body {
+    display: grid;
+    grid-template-columns: minmax(205px, 29%) minmax(0, 1fr);
+    gap: 1em;
+    min-height: 0;
+    flex: 1;
+    padding: 1em 1.15em;
+}
+.charlab-nav,
+.charlab-fields {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    gap: .65em;
+}
+.charlab-sections,
+.charlab-field-list {
+    overflow: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .45em;
+    padding: .1em .3em .3em .1em;
+}
+.charlab-section-row,
+.charlab-field-row {
+    display: flex;
+    gap: .4em;
+    align-items: stretch;
+}
+.charlab-section,
+.charlab-field {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.charlab-remove {
+    flex: 0 0 2.3em;
+    color: #e7a4a4 !important;
+    border-color: color-mix(in srgb, #d66, transparent 55%) !important;
+    padding-inline: .5em !important;
+    font-size: 1.1em;
+}
+.charlab-add-section,
+.charlab-add-field {
+    flex: 0 0 auto;
+    font-weight: 650;
+}
+.charlab-editor-label {
+    display: block;
+    margin: .55em 0 .25em;
+    color: var(--SmartThemeQuoteColor, var(--charlab-accent));
+    font-weight: 700;
+}
+.charlab-editor {
+    box-sizing: border-box;
+    width: 100%;
+    flex: 1;
+    min-height: 190px;
+    resize: none;
+    color: var(--SmartThemeBodyColor, #eee);
+    background: var(--SmartThemeChatBGColor, #111);
+    border: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 35%);
+    border-radius: 9px;
+    padding: 1em;
+    font: inherit;
+    line-height: 1.5;
+}
+.charlab-empty {
+    margin: .5em;
+    opacity: .65;
+}
+.charlab-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: .85em 1.15em;
+    border-top: 1px solid color-mix(in srgb, var(--charlab-accent), transparent 50%);
+}
+.charlab-status {
+    min-width: 0;
+    opacity: .75;
+    font-size: .85em;
+}
+.charlab-save {
+    min-width: 190px;
+    font-weight: 750;
+    background: color-mix(in srgb, var(--charlab-accent), transparent 48%) !important;
+}
+@media (max-width: 760px) {
+    .charlab-modal { inset: 1vh 1vw; }
+    .charlab-shell { min-height: 0; }
+    .charlab-top { flex-wrap: wrap; gap: .65em; padding: .7em; }
+    .charlab-avatar { width: 64px; height: 64px; flex-basis: 64px; }
+    .charlab-shortcuts { order: 3; flex-basis: 100%; }
+    .charlab-body { grid-template-columns: minmax(120px, 36%) minmax(0, 1fr); gap: .6em; padding: .7em; }
+    .charlab-footer { padding: .7em; }
+    .charlab-save { min-width: 0; }
+}
