@@ -136,10 +136,8 @@ function openModal() {
         <header class="charlab-top">
           <button class="charlab-avatar" type="button" title="Select character avatar" aria-label="Select character avatar"><img alt="Character avatar"></button>
           <div class="charlab-shortcuts">
-            <button type="button" data-target="#description_textarea">Extended description</button>
-            <button type="button" data-target=".character_world_info_selector">Character lorebook</button>
-            <button type="button" data-target="#world_info">Chat lorebook</button>
-            <button type="button" data-target="#firstmessage_textarea">First message</button>
+            <button type="button" data-action="extended-description">Extended description</button>
+            <button type="button" data-action="character-lorebook">Character lorebook</button>
           </div>
           <div class="charlab-theme">
             <button type="button" class="charlab-theme-toggle" aria-label="Theme settings" title="Theme settings">⚙</button>
@@ -320,15 +318,33 @@ function openModal() {
     modal.querySelector('.charlab-close').addEventListener('click', closeModal);
     modal.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
 
-    modal.querySelectorAll('.charlab-shortcuts [data-target]').forEach(button => {
+    modal.querySelectorAll('.charlab-shortcuts [data-action]').forEach(button => {
         button.addEventListener('click', () => {
-            const target = document.querySelector(button.dataset.target);
-            if (!target) { status.textContent = 'That standard panel is not available in the current editor.'; return; }
+            const action = button.dataset.action;
             persistDraft();
             closeModal();
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            target.focus?.();
-            if (target.matches('select')) target.click();
+
+            // Use SillyTavern's own controls so their native popup workflows run.
+            if (action === 'extended-description') {
+                const advancedButton = document.querySelector('#advanced_div');
+                if (advancedButton) advancedButton.click();
+                else console.warn('[CharLab] SillyTavern advanced description control was not found.');
+                return;
+            }
+
+            if (action === 'character-lorebook') {
+                const worldButton = document.querySelector('#world_button');
+                if (worldButton) {
+                    // Shift-click is SillyTavern's native shortcut for the character lorebook picker.
+                    worldButton.dispatchEvent(new MouseEvent('click', {
+                        bubbles: true,
+                        cancelable: true,
+                        shiftKey: true,
+                    }));
+                } else {
+                    console.warn('[CharLab] SillyTavern character lorebook control was not found.');
+                }
+            }
         });
     });
 
