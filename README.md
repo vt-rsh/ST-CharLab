@@ -10,3 +10,6 @@ generated profile into the native character description field when Save is press
 The Extended description shortcut opens SillyTavern's native Advanced Definitions
 panel. The Character lorebook shortcut invokes SillyTavern's native character lorebook
 picker (the same workflow as Shift-clicking the character world button).
+
+
+Avatar preview in CharLab now mirrors SillyTavern’s native avatar preview after selecting and cropping a new character image.

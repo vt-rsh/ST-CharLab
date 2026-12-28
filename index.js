@@ -112,7 +112,9 @@ function setExtensionDataOnForm(value) {
 }
 
 function closeModal() {
-    document.querySelector('.charlab-modal')?.remove();
+    const modal = document.querySelector('.charlab-modal');
+    modal?._charlabAvatarObserver?.disconnect?.();
+    modal?.remove();
     lastFocus?.focus?.();
 }
 
@@ -166,7 +168,31 @@ function openModal() {
     document.body.append(modal);
 
     const avatarImage = modal.querySelector('.charlab-avatar img');
-    avatarImage.src = character?.avatar ? `/characters/${encodeURIComponent(character.avatar)}` : 'img/ai4.png';
+    const initialAvatar = character?.avatar ? `/characters/${encodeURIComponent(character.avatar)}` : 'img/ai4.png';
+    avatarImage.src = initialAvatar;
+
+    // SillyTavern updates its native avatar preview after the crop step. Mirror that
+    // preview in CharLab so the modal reflects the avatar selected during this session.
+    const nativeAvatarPreview = document.querySelector('#avatar_load_preview');
+    const syncAvatarPreview = () => {
+        if (!modal.isConnected || !nativeAvatarPreview) return;
+        const previewSource = nativeAvatarPreview.currentSrc || nativeAvatarPreview.getAttribute('src');
+        if (previewSource && avatarImage.src !== previewSource) avatarImage.src = previewSource;
+    };
+    if (nativeAvatarPreview) {
+        const avatarObserver = new MutationObserver(syncAvatarPreview);
+        avatarObserver.observe(nativeAvatarPreview, { attributes: true, attributeFilter: ['src'] });
+        nativeAvatarPreview.addEventListener('load', syncAvatarPreview);
+        modal._charlabAvatarObserver = avatarObserver;
+        modal.querySelector('.charlab-avatar').addEventListener('click', () => {
+            // Wait for the native file/crop workflow to finish before syncing its preview.
+            const input = document.querySelector('#add_avatar_button');
+            input?.click();
+            window.setTimeout(syncAvatarPreview, 0);
+        });
+    } else {
+        modal.querySelector('.charlab-avatar').addEventListener('click', () => document.querySelector('#add_avatar_button')?.click());
+    }
     const sectionList = modal.querySelector('.charlab-sections');
     const fieldList = modal.querySelector('.charlab-field-list');
     const status = modal.querySelector('.charlab-status');
@@ -262,7 +288,6 @@ function openModal() {
     render();
     if (draft?.sections) status.textContent = 'Recovered your autosaved draft.';
 
-    modal.querySelector('.charlab-avatar').addEventListener('click', () => document.querySelector('#add_avatar_button')?.click());
     sectionList.addEventListener('click', event => {
         const remove = event.target.closest('.charlab-remove');
         if (remove) {
